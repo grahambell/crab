@@ -28,7 +28,7 @@ from crab.util.encoding import determine_codec
 from crab.util.guesstimezone import guess_timezone
 
 
-def send_crontab(client, crontab):
+def send_crontab(client, crontab, system=False):
     """Sends the given crontab to the server.
 
     The crontab should be given as a unicode string.
@@ -40,7 +40,7 @@ def send_crontab(client, crontab):
 
     tz = guess_timezone()
 
-    return client.send_crontab(crontab, timezone=tz)
+    return client.send_crontab(crontab, timezone=tz, system=system)
 
 
 def read_crontab(codec):
@@ -98,7 +98,7 @@ def read_file(path, codec, silent=False):
             fh.close()
 
 
-def do_import(client, codec, crontabfile=None):
+def do_import(client, codec, crontabfile=None, system=False):
     """Action for the "import" command.
 
     Either reads the given file or fetches the user's crontab.  Then sends
@@ -113,7 +113,7 @@ def do_import(client, codec, crontabfile=None):
         return 1
 
     try:
-        warning = send_crontab(client=client, crontab=crontab)
+        warning = send_crontab(client=client, crontab=crontab, system=system)
 
         if warning:
             print(sys.argv[0] + ': crontab import warnings:')
@@ -158,6 +158,10 @@ Commands:
         type='string', dest='crontabfile',
         help='specify file name containing crontab to import')
     parser.add_option(
+        '--system',
+        action='store_true', dest='system', default=False,
+        help='import a system crontab with a username column (requires --file)')
+    parser.add_option(
         '--raw',
         action="store_true", dest="raw", default=False,
         help="fetch crontab from server exactly as last imported")
@@ -196,6 +200,9 @@ Commands:
     # Extract command name from args since we should not be expecting any
     # other entries.  Not to be confused with options.command (from -c).
     command = args[0]
+
+    if options.system and (command != 'import' or options.crontabfile is None):
+        parser.error('--system requires import and --file')
 
     if command == 'start' or command in status_commands:
         if options.command is None:
@@ -239,7 +246,8 @@ Commands:
 
     elif command == 'import':
         return do_import(
-            client=client, codec=codec, crontabfile=options.crontabfile)
+            client=client, codec=codec, crontabfile=options.crontabfile,
+            system=options.system)
 
     elif command == 'edit':
         status = subprocess.call(

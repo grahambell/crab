@@ -293,6 +293,24 @@ a user's crontab file::
 
     % crab import
 
+System crontabs, such as ``/etc/crontab`` and files in ``/etc/cron.d``,
+have a username column between the schedule and command.  Use ``--system``
+with ``--file`` to import this format::
+
+    % CRABUSERNAME=root crab import --system --file /etc/crontab
+    % CRABUSERNAME=user crab import --system --file /etc/crontab
+
+Each invocation imports only the jobs whose username column matches the
+configured Crab username.  Repeat for each user to be monitored.  This
+option requires both the client and server to support system crontabs.
+Ordinary user crontabs should still be imported without ``--system``.
+
+As with any import, the supplied file replaces the job list for that
+host and user.  If jobs for the same user occur in several files, including
+a user crontab, combine them into one system-format file before importing;
+add the username column to any ordinary user-crontab rules.  Preserve the
+environment settings that apply to each set of jobs.
+
 The database entries can then be checked by "exporting" them,
 again using the ``crab`` utility::
 

@@ -61,7 +61,8 @@ class CrabServer(CrabStoreListener):
                     raise CrabError('no crontab received')
 
                 warning = self.store.save_crontab(
-                    host, user, crontab, timezone=data.get('timezone'))
+                    host, user, crontab, timezone=data.get('timezone'),
+                    system=data.get('system', False))
 
                 return json.dumps({'warning': warning})
 
