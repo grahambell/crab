@@ -147,9 +147,12 @@ class CrabClient:
                 'stderr':   stderrdata,
             })
 
-    def send_crontab(self, crontab, timezone=None):
+    def send_crontab(self, crontab, timezone=None, system=False):
         """Takes the crontab as a string, breaks it into lines,
         and transmits it to the server.
+
+        Set system=True for a crontab containing a username column.
+        The server imports only jobs for this client's configured username.
 
         Returns a list of warnings."""
 
@@ -157,6 +160,7 @@ class CrabClient:
             self._get_url('crontab'), {
                 'crontab': crontab.split('\n'),
                 'timezone': timezone,
+                'system': system,
             },
             read=True)
 

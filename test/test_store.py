@@ -112,3 +112,31 @@ class JobIdentifyTestCase(CrabDBTestCase):
         self.assertIsInstance(timestamp, datetime)
         diff = timestamp - now
         self.assertLess(abs(diff.total_seconds()), 2)
+
+
+class SystemCrontabTestCase(CrabDBTestCase):
+    def test_system_import_matches_running_jobs(self):
+        root_id = self.store.check_job('host', 'root', None, '/bin/root-job')
+        user_id = self.store.check_job('host', 'user', 'check', '/bin/user-job')
+        lines = [
+            '12 * * * * root /bin/root-job',
+            '*/15 * * * * user CRABID=check /bin/user-job',
+        ]
+        for user in ['root', 'user']:
+            self.assertEqual(self.store.save_crontab(
+                'host', user, lines, timezone='UTC', system=True), [])
+        jobs = self.store.get_jobs('host', 'root')
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0]['id'], root_id)
+        self.assertEqual(jobs[0]['time'], '12 * * * *')
+        self.assertEqual(jobs[0]['timezone'], 'UTC')
+        jobs = self.store.get_jobs('host', 'user')
+        self.assertEqual(len(jobs), 1)
+        self.assertEqual(jobs[0]['id'], user_id)
+        self.assertEqual(jobs[0]['time'], '*/15 * * * *')
+        self.assertEqual(self.store.get_raw_crontab('host', 'root'), lines)
+
+        self.assertEqual(self.store.save_crontab(
+            'host', 'root', lines[1:], system=True), [])
+        self.assertEqual(self.store.get_jobs('host', 'root'), [])
+        self.assertEqual(self.store.get_jobs('host', 'user')[0]['id'], user_id)

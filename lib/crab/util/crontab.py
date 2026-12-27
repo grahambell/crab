@@ -28,12 +28,13 @@ cronrule = re.compile(r'^\s*(@\w+|\S+\s+\S+\s+\S+\s+\S+\s+\S+)\s+(.*)$')
 plain_percent = re.compile(r'(?<!\\)%')
 
 
-def parse_crontab(crontab, timezone=None):
+def parse_crontab(crontab, timezone=None, system=False):
     """
     Parses a list of crontab lines.
 
     Returns a pair comprising a list of cron jobs (as dictionaries)
     and a list of warning strings.
+    If system is True, each job includes the user from the username column.
     """
 
     env = {}
@@ -57,6 +58,13 @@ def parse_crontab(crontab, timezone=None):
         m = cronrule.search(job)
         if m is not None:
             (time, full_command) = m.groups()
+
+            if system:
+                fields = full_command.split(None, 1)
+                if len(fields) != 2 or not fields[1].strip():
+                    warnings.append('Did not recognise line: ' + job)
+                    continue
+                (user, full_command) = fields
 
             # Process percent signs in command (indicating command input
             # and line breaks).
@@ -90,6 +98,8 @@ def parse_crontab(crontab, timezone=None):
                 'vars': vars_,
                 'rule': job,
             })
+            if system:
+                jobs[-1]['user'] = user
 
             continue
 

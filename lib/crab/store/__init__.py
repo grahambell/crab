@@ -159,7 +159,7 @@ class CrabStore:
 
     def save_crontab(
             self, host, user, crontab, timezone=None,
-            allow_filter=True):
+            allow_filter=True, system=False):
         """Takes a list of crontab lines and uses them to update the job records.
 
         It looks for the CRABID and CRON_TZ variables, but otherwise
@@ -170,6 +170,9 @@ class CrabStore:
         If "allow_filter" is True (as is the default) then cron jobs are
         skipped if they have a specified user name or client host name
         which does not match the given host or user name.
+
+        If system is True, read the username column and import only jobs
+        for the given user, regardless of allow_filter.
 
         Returns a list of warning strings."""
 
@@ -182,13 +185,16 @@ class CrabStore:
             idset.add(job['id'])
 
         # Parse the crontab.
-        (jobs, warning) = parse_crontab(crontab, timezone=timezone)
+        (jobs, warning) = parse_crontab(
+            crontab, timezone=timezone, system=system)
 
         # Iterate over the supplied cron jobs, removing each
         # job from the idset set as we encounter it.
         idsaved = set()
         with self.lock as c:
             for job in jobs:
+                if system and job['user'] != user:
+                    continue
                 if allow_filter:
                     vars_ = job['vars']
 
